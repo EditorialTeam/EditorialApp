@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,7 +65,6 @@ import com.vladusecho.editorialapp.ui.theme.EditorialSurfaceVariant
 import com.vladusecho.editorialapp.ui.theme.EditorialTextSecondary
 import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArticleDetailScreen(
     onBack: () -> Unit,
@@ -245,33 +242,34 @@ fun ArticleDetailScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ReactionType.entries.forEach { reaction ->
-                            val count = state.reactions[reaction] ?: 0L
-                            val isSelected = state.selectedReaction == reaction
-                            Surface(
-                                modifier = Modifier.clickable { viewModel.onReactionClick(reaction) },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) EditorialSurfaceVariant else EditorialWhite,
-                                border = BorderStroke(
-                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) EditorialBlack else EditorialBorder
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(text = reaction.emoji, fontSize = 14.sp)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = count.toString(),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = EditorialBlack
-                                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ReactionType.entries.chunked(5).forEach { rowReactions ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rowReactions.forEach { reaction ->
+                                    val count = state.reactions[reaction] ?: 0L
+                                    val isSelected = state.selectedReaction == reaction
+                                    Surface(
+                                        modifier = Modifier.clickable { viewModel.onReactionClick(reaction) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isSelected) EditorialSurfaceVariant else EditorialWhite,
+                                        border = BorderStroke(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) EditorialBlack else EditorialBorder
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(text = reaction.emoji, fontSize = 14.sp)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = count.toString(),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = EditorialBlack
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
