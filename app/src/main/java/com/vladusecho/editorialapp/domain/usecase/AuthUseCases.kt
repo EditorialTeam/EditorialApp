@@ -1,0 +1,43 @@
+package com.vladusecho.editorialapp.domain.usecase
+
+import com.vladusecho.editorialapp.core.common.AppResult
+import com.vladusecho.editorialapp.core.datastore.UserSession
+import com.vladusecho.editorialapp.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+
+class ObserveSessionUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    operator fun invoke(): Flow<UserSession?> = authRepository.sessionFlow
+}
+
+class LoginUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(email: String, password: String): AppResult<UserSession> =
+        authRepository.login(email, password)
+}
+
+class RegisterUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(
+        username: String,
+        email: String,
+        password: String,
+        displayName: String?
+    ): AppResult<UserSession> = authRepository.register(username, email, password, displayName)
+}
+
+class LogoutUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(): AppResult<Unit> = authRepository.logout()
+}
+
+class RefreshSessionInfoUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(): AppResult<Unit> = authRepository.refreshSessionInfo()
+}
