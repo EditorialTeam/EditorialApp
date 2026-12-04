@@ -80,10 +80,10 @@ fun ProfileScreen(
 
     val headerName = state.displayName.ifBlank { state.username.ifBlank { "Пользователь" } }
     val roleLabel = when (state.role) {
-        UserRole.USER -> "Читатель"
-        UserRole.AUTHOR -> "Автор"
-        UserRole.EDITOR -> "Редактор"
-        UserRole.ADMIN -> "Админ"
+        UserRole.USER -> "ЧИТАТЕЛЬ"
+        UserRole.AUTHOR -> "АВТОР"
+        UserRole.EDITOR -> "РЕДАКТОР"
+        UserRole.ADMIN -> "АДМИНИСТРАТОР"
     }
 
     val query = state.searchQuery.trim()
@@ -116,7 +116,7 @@ fun ProfileScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -319,26 +319,6 @@ fun ProfileScreen(
                                 onRemoveBookmark = { viewModel.toggleBookmark(article.id) }
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            if (state.role.isAdmin) {
-                            OutlinedButton(
-                                onClick = onOpenAdminRoles,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, EditorialBorder)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AdminPanelSettings,
-                                    contentDescription = null,
-                                    tint = EditorialBlack
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Управление пользователями",
-                                    color = EditorialBlack,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
 
                         HorizontalDivider(color = EditorialBorder)
                         }

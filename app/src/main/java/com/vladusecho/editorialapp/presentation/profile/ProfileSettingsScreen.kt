@@ -117,7 +117,7 @@ fun ProfileSettingsScreen(
                     color = EditorialBlack
                 )
             }
-            StatusBadge(text = state.role.name)
+            StatusBadge(text = state.role.title)
         }
         HorizontalDivider(color = EditorialBorder)
 
