@@ -145,8 +145,13 @@ fun ProfileSettingsScreen(
                         color = EditorialBlack
                     )
                     Spacer(modifier = Modifier.height(2.dp))
+                    val subtitle = if (state.role.canWriteArticles) {
+                        "@${state.username} · ${ReadingMetrics.formatPublicationsCount(state.publicationsCount)}"
+                    } else {
+                        "@${state.username}"
+                    }
                     Text(
-                        text = "@${state.username} · ${ReadingMetrics.formatPublicationsCount(state.publicationsCount)}",
+                        text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = EditorialTextSecondary
                     )
