@@ -16,11 +16,19 @@ import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "editorial_session")
 
-enum class UserRole {
-    USER,
-    AUTHOR,
-    EDITOR,
-    ADMIN;
+enum class UserRole(val title: String) {
+    USER(
+        "Пользователь"
+    ),
+    AUTHOR(
+        "Автор"
+    ),
+    EDITOR(
+        "Редактор"
+    ),
+    ADMIN(
+        "Администратор"
+    );
 
     val canWriteArticles: Boolean
         get() = this == AUTHOR || this == EDITOR || this == ADMIN

@@ -109,7 +109,7 @@ fun ProfileScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 color = EditorialBlack
             )
-            StatusBadge(text = state.role.name)
+            StatusBadge(text = state.role.title)
         }
         HorizontalDivider(color = EditorialBorder)
 

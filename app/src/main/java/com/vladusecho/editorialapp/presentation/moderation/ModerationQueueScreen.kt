@@ -78,7 +78,6 @@ fun ModerationQueueScreen(
                             color = EditorialBlack
                         )
                     }
-                    StatusBadge(text = "РЕДАКТОР")
                 }
                 HorizontalDivider(color = EditorialBorder)
             }
