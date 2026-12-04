@@ -12,6 +12,7 @@ import com.vladusecho.editorialapp.core.network.api.AuthApi
 import com.vladusecho.editorialapp.core.network.api.UserApi
 import com.vladusecho.editorialapp.core.network.dto.LoginRequest
 import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
+import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
 import com.vladusecho.editorialapp.domain.repository.AuthRepository
 import kotlinx.coroutines.delay
@@ -97,8 +98,19 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshSessionInfo(): AppResult<Unit> = runCatchingAppResult {
+        val currentSession = sessionManager.getCurrentSession()
         val me = authApi.me()
-        sessionManager.updateRole(UserRole.fromString(me.role))
+        val latestRole = UserRole.fromString(me.role)
+        if (currentSession != null && latestRole != currentSession.role) {
+            // Mint a fresh accessToken carrying the updated role from auth-service DB
+            val refreshed = authApi.refresh(RefreshRequest(currentSession.refreshToken))
+            sessionManager.saveTokens(
+                accessToken = refreshed.accessToken,
+                refreshToken = refreshed.refreshToken
+            )
+        } else {
+            sessionManager.updateRole(latestRole)
+        }
         val profile = userApi.getMyProfile()
         sessionManager.updateProfileInfo(
             username = profile.username,

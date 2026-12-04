@@ -24,9 +24,15 @@ import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.model.PagedData
 import com.vladusecho.editorialapp.domain.model.ReactionType
 import com.vladusecho.editorialapp.domain.repository.ArticleRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
@@ -43,6 +49,8 @@ class ArticleRepositoryImpl @Inject constructor(
     private val commentDao: CommentDao,
     private val sessionManager: SessionManager
 ) : ArticleRepository {
+
+    private val enrichmentScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun observePublishedFeed(): Flow<List<Article>> {
         return combine(
@@ -86,6 +94,7 @@ class ArticleRepositoryImpl @Inject constructor(
                 )
             }
             articleDao.upsertAll(entities)
+            enrichFeedCountsAsync(entities.map { it.id })
             PagedData(
                 items = entities.map { entity ->
                     entity.toDomain(isBookmarked = bookmarkDao.isBookmarked(entity.id))
@@ -96,6 +105,25 @@ class ArticleRepositoryImpl @Inject constructor(
                 isLast = response.last
             )
         }
+
+    private fun enrichFeedCountsAsync(articleIds: List<Long>) {
+        if (articleIds.isEmpty()) return
+        enrichmentScope.launch {
+            articleIds.map { id ->
+                async {
+                    runCatching {
+                        val reactions = articleApi.getReactions(id)
+                        val totalReactions = reactions.reactions.values.sum().toInt()
+                        articleDao.updateReactionsCount(id, totalReactions)
+                    }
+                    runCatching {
+                        val comments = articleApi.getRootComments(id, page = 0, size = 1)
+                        articleDao.updateCommentsCount(id, comments.totalElements.toInt())
+                    }
+                }
+            }.awaitAll()
+        }
+    }
 
     override suspend fun fetchArticleDetail(articleId: Long): AppResult<Article> =
         runCatchingAppResult {

@@ -74,6 +74,10 @@ fun ProfileScreen(
         if (uri != null) viewModel.onAvatarSelected(uri)
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.loadProfile()
+    }
+
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) onLoggedOut()
     }
