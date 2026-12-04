@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.FactCheck
-import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,8 +62,6 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 fun ProfileSettingsScreen(
     onBack: () -> Unit,
     onLoggedOut: () -> Unit,
-    onOpenModeration: () -> Unit,
-    onOpenAdminRoles: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -202,42 +198,6 @@ fun ProfileSettingsScreen(
                         color = EditorialError,
                         modifier = Modifier.padding(10.dp)
                     )
-                }
-            }
-
-            if (state.role.canModerate || state.role.isAdmin) {
-                HorizontalDivider(color = EditorialBorder)
-                Text(
-                    text = "ИНСТРУМЕНТЫ РЕДАКЦИИ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = EditorialTextSecondary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.role.canModerate) {
-                        OutlinedButton(
-                            onClick = onOpenModeration,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, EditorialBorder)
-                        ) {
-                            Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = null, tint = EditorialBlack)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Очередь модерации", color = EditorialBlack)
-                        }
-                    }
-                    if (state.role.isAdmin) {
-                        OutlinedButton(
-                            onClick = onOpenAdminRoles,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, EditorialBorder)
-                        ) {
-                            Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null, tint = EditorialBlack)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Роли и доступ", color = EditorialBlack)
-                        }
-                    }
                 }
             }
 

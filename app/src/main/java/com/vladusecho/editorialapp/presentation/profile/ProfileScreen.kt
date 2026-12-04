@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -29,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -65,6 +67,7 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
+    onOpenAdminRoles: () -> Unit,
     onOpenArticle: (Long) -> Unit,
     onEditDraft: (String) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
@@ -174,6 +177,27 @@ fun ProfileScreen(
                                     text = subtitle,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = EditorialTextSecondary
+                                )
+                            }
+                        }
+
+                        if (state.role.isAdmin) {
+                            OutlinedButton(
+                                onClick = onOpenAdminRoles,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, EditorialBorder)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = EditorialBlack
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Управление пользователями",
+                                    color = EditorialBlack,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
@@ -295,7 +319,28 @@ fun ProfileScreen(
                                 onRemoveBookmark = { viewModel.toggleBookmark(article.id) }
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = EditorialBorder)
+                            if (state.role.isAdmin) {
+                            OutlinedButton(
+                                onClick = onOpenAdminRoles,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, EditorialBorder)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = EditorialBlack
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Управление пользователями",
+                                    color = EditorialBlack,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = EditorialBorder)
                         }
                     }
                 } else {

@@ -281,6 +281,7 @@ private fun EditorialAppRoot(
                     composable(NavRoutes.PROFILE) {
                         ProfileScreen(
                             onOpenSettings = { navController.navigate(NavRoutes.PROFILE_SETTINGS) },
+                            onOpenAdminRoles = { navController.navigate(NavRoutes.ADMIN_ROLES) },
                             onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
                             onEditDraft = { localId -> navController.navigate(NavRoutes.editor(localId)) }
                         )
@@ -293,9 +294,7 @@ private fun EditorialAppRoot(
                                 navController.navigate(NavRoutes.LOGIN) {
                                     popUpTo(0) { inclusive = true }
                                 }
-                            },
-                            onOpenModeration = { navController.navigate(NavRoutes.MODERATION_QUEUE) },
-                            onOpenAdminRoles = { navController.navigate(NavRoutes.ADMIN_ROLES) }
+                            }
                         )
                     }
 
