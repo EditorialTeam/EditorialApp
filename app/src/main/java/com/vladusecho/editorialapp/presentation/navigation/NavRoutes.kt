@@ -13,6 +13,7 @@ object NavRoutes {
     const val MODERATION_QUEUE = "moderation"
     const val MODERATION_REVIEW = "moderation/{articleId}"
     const val PROFILE = "profile"
+    const val PROFILE_SETTINGS = "profile/settings"
     const val ADMIN_ROLES = "admin/roles"
 
     fun verifyEmail(email: String, password: String? = null): String {
