@@ -14,9 +14,11 @@ import com.vladusecho.editorialapp.core.network.dto.LoginRequest
 import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
+import com.vladusecho.editorialapp.core.network.dto.VerifyCodeRequest
 import com.vladusecho.editorialapp.domain.repository.AuthRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,23 +62,42 @@ class AuthRepositoryImpl @Inject constructor(
         email: String,
         password: String,
         displayName: String?
-    ): AppResult<UserSession> {
+    ): AppResult<Unit> = runCatchingAppResult {
         val cleanEmail = email.trim().lowercase()
         val cleanUsername = username.trim()
         val cleanDisplay = displayName?.trim()?.takeIf { it.isNotEmpty() }
 
-        val registerResult = runCatchingAppResult {
-            authApi.register(
-                RegisterAccountRequest(
-                    username = cleanUsername,
-                    email = cleanEmail,
-                    password = password,
-                    displayName = cleanDisplay
-                )
+        val response = authApi.register(
+            RegisterAccountRequest(
+                username = cleanUsername,
+                email = cleanEmail,
+                password = password,
+                displayName = cleanDisplay
             )
+        )
+        if (!response.isSuccessful) {
+            throw HttpException(response)
         }
-        if (registerResult is AppResult.Error) {
-            return registerResult
+    }
+
+    override suspend fun verifyEmail(
+        email: String,
+        code: String,
+        password: String?
+    ): AppResult<UserSession?> {
+        val cleanEmail = email.trim().lowercase()
+        val verifyResult = runCatchingAppResult {
+            val response = authApi.verify(VerifyCodeRequest(cleanEmail, code.trim()))
+            if (!response.isSuccessful) {
+                throw HttpException(response)
+            }
+        }
+        if (verifyResult is AppResult.Error) {
+            return verifyResult
+        }
+
+        if (password.isNullOrBlank()) {
+            return AppResult.Success(null)
         }
 
         // Wait for async Kafka profile activation (ACCOUNT_STILL_PENDING -> ACTIVE)
@@ -92,7 +113,7 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
         return AppResult.Error(
-            message = "Аккаунт создан и активируется. Попробуйте войти через несколько секунд.",
+            message = "Почта подтверждена! Профиль ещё активируется — попробуйте войти через пару секунд.",
             code = "ACCOUNT_STILL_PENDING"
         )
     }

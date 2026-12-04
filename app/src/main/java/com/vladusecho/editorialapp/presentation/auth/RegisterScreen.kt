@@ -60,13 +60,15 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun RegisterScreen(
     onNavigateToLogin: () -> Unit,
-    onRegisterSuccess: () -> Unit,
+    onNavigateToVerify: (email: String, password: String) -> Unit,
     viewModel: RegisterViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.isSuccess) {
-        if (state.isSuccess) onRegisterSuccess()
+        if (state.isSuccess) {
+            onNavigateToVerify(state.email.trim().lowercase(), state.password)
+        }
     }
 
     Scaffold(

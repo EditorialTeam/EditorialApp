@@ -61,6 +61,7 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
+    onNavigateToVerify: (email: String, password: String) -> Unit,
     onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
@@ -216,12 +217,29 @@ fun LoginScreen(
                     border = BorderStroke(1.dp, EditorialErrorBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = state.errorMessage.orEmpty(),
-                        color = EditorialError,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = state.errorMessage.orEmpty(),
+                            color = EditorialError,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (state.isPendingActivation) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TextButton(
+                                onClick = {
+                                    onNavigateToVerify(state.email.trim().lowercase(), state.password)
+                                },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    text = "Ввести код подтверждения из письма →",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = EditorialBlack
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

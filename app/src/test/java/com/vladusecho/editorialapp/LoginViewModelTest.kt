@@ -109,7 +109,13 @@ class LoginViewModelTest {
             email: String,
             password: String,
             displayName: String?
-        ): AppResult<UserSession> = nextLoginResult
+        ): AppResult<Unit> = AppResult.Success(Unit)
+
+        override suspend fun verifyEmail(
+            email: String,
+            code: String,
+            password: String?
+        ): AppResult<UserSession?> = AppResult.Success(null)
 
         override suspend fun refreshSessionInfo(): AppResult<Unit> = AppResult.Success(Unit)
 

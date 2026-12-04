@@ -14,7 +14,13 @@ interface AuthRepository {
         email: String,
         password: String,
         displayName: String?
-    ): AppResult<UserSession>
+    ): AppResult<Unit>
+
+    suspend fun verifyEmail(
+        email: String,
+        code: String,
+        password: String? = null
+    ): AppResult<UserSession?>
 
     suspend fun refreshSessionInfo(): AppResult<Unit>
 

@@ -27,7 +27,17 @@ class RegisterUseCase @Inject constructor(
         email: String,
         password: String,
         displayName: String?
-    ): AppResult<UserSession> = authRepository.register(username, email, password, displayName)
+    ): AppResult<Unit> = authRepository.register(username, email, password, displayName)
+}
+
+class VerifyEmailUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(
+        email: String,
+        code: String,
+        password: String? = null
+    ): AppResult<UserSession?> = authRepository.verifyEmail(email, code, password)
 }
 
 class LogoutUseCase @Inject constructor(

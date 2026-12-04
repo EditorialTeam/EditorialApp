@@ -8,13 +8,18 @@ import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshResponse
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
+import com.vladusecho.editorialapp.core.network.dto.VerifyCodeRequest
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 
 interface AuthApi {
     @POST("api/auth/register")
-    suspend fun register(@Body request: RegisterAccountRequest): AccountRegisterResponse
+    suspend fun register(@Body request: RegisterAccountRequest): Response<Unit>
+
+    @POST("api/auth/verify")
+    suspend fun verify(@Body request: VerifyCodeRequest): Response<Unit>
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
