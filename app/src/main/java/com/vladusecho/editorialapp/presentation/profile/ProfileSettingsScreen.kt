@@ -35,9 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
 import com.vladusecho.editorialapp.core.ui.components.AuthorAvatar
 import com.vladusecho.editorialapp.core.ui.components.StatusBadge
-import com.vladusecho.editorialapp.core.ui.components.UnsupportedFeatureDialog
 import com.vladusecho.editorialapp.ui.theme.EditorialBlack
 import com.vladusecho.editorialapp.ui.theme.EditorialBorder
 import com.vladusecho.editorialapp.ui.theme.EditorialError
@@ -61,11 +57,11 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun ProfileSettingsScreen(
     onBack: () -> Unit,
+    onChangePassword: (email: String) -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showChangePasswordDialog by remember { mutableStateOf(false) }
 
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -79,14 +75,6 @@ fun ProfileSettingsScreen(
 
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) onLoggedOut()
-    }
-
-    if (showChangePasswordDialog) {
-        UnsupportedFeatureDialog(
-            title = "Смена пароля",
-            message = "Изменение пароля через мобильное приложение пока не поддерживается сервером. Обратитесь к администратору для смены учётных данных.",
-            onDismiss = { showChangePasswordDialog = false }
-        )
     }
 
     val headerName = state.displayName.ifBlank { state.username.ifBlank { "Пользователь" } }
@@ -345,7 +333,8 @@ fun ProfileSettingsScreen(
                     )
                 }
                 OutlinedButton(
-                    onClick = { showChangePasswordDialog = true },
+                    onClick = { onChangePassword(state.email) },
+                    enabled = state.email.isNotBlank(),
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, EditorialBorder)
                 ) {

@@ -24,6 +24,12 @@ interface AuthRepository {
 
     suspend fun resendVerificationCode(email: String): AppResult<Unit>
 
+    suspend fun sendPasswordResetCode(email: String): AppResult<Unit>
+
+    suspend fun verifyPasswordReset(email: String, code: String, newPassword: String): AppResult<Unit>
+
+    suspend fun resendPasswordResetCode(email: String): AppResult<Unit>
+
     suspend fun refreshSessionInfo(): AppResult<Unit>
 
     suspend fun logout(): AppResult<Unit>

@@ -22,6 +22,18 @@ data class ResendRequest(
 )
 
 @Serializable
+data class SendPasswordVerificationCodeRequest(
+    val email: String
+)
+
+@Serializable
+data class VerifyPasswordRequest(
+    val email: String,
+    val emailCode: String,
+    val password: String
+)
+
+@Serializable
 data class AccountRegisterResponse(
     val username: String,
     val email: String,

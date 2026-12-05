@@ -18,6 +18,11 @@ class AuthInterceptor @Inject constructor(
 
         val isPublicAuth = path.endsWith("/api/auth/login") ||
             path.endsWith("/api/auth/register") ||
+            path.endsWith("/api/auth/verify") ||
+            path.endsWith("/api/auth/resend") ||
+            path.endsWith("/api/auth/forgotten-password-send") ||
+            path.endsWith("/api/auth/verify-password") ||
+            path.endsWith("/api/auth/resend-password-verification") ||
             path.endsWith("/api/auth/refresh") ||
             path.endsWith("/api/auth/logout") ||
             path.endsWith("/api/files")
