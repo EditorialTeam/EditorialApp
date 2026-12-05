@@ -207,3 +207,39 @@ fun UnsupportedFeatureDialog(
         }
     )
 }
+
+@Composable
+fun AuthRequiredDialog(
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirmLogin: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = EditorialWhite,
+        title = {
+            Text(
+                text = "Требуется вход",
+                style = MaterialTheme.typography.titleLarge,
+                color = EditorialBlack
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = EditorialTextSecondary
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Отмена", color = EditorialTextSecondary)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmLogin) {
+                Text("Войти", color = EditorialBlack, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    )
+}

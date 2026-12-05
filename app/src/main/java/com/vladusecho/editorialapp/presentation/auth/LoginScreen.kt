@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -59,6 +60,7 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToVerify: (email: String, password: String) -> Unit,
     onNavigateToForgotPassword: (email: String) -> Unit,
+    onContinueAsGuest: () -> Unit,
     onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
@@ -276,6 +278,23 @@ fun LoginScreen(
                         color = EditorialBlack
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onContinueAsGuest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, EditorialBorder)
+            ) {
+                Text(
+                    text = "Читать как гость",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EditorialBlack
+                )
             }
         }
     }

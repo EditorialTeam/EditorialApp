@@ -39,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,7 @@ import coil3.compose.AsyncImage
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
 import com.vladusecho.editorialapp.core.datastore.UserRole
 import com.vladusecho.editorialapp.core.network.FileUrlHelper
+import com.vladusecho.editorialapp.core.ui.components.AuthRequiredDialog
 import com.vladusecho.editorialapp.core.ui.components.AuthorAvatar
 import com.vladusecho.editorialapp.core.ui.components.MarkdownArticleView
 import com.vladusecho.editorialapp.core.ui.components.StatusBadge
@@ -69,10 +73,23 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 fun ArticleDetailScreen(
     onBack: () -> Unit,
     onOpenAuthor: (Long) -> Unit,
+    onRequireLogin: () -> Unit,
     viewModel: ArticleDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val article = state.article
+    var guestPromptMessage by remember { mutableStateOf<String?>(null) }
+
+    if (guestPromptMessage != null) {
+        AuthRequiredDialog(
+            message = guestPromptMessage.orEmpty(),
+            onDismiss = { guestPromptMessage = null },
+            onConfirmLogin = {
+                guestPromptMessage = null
+                onRequireLogin()
+            }
+        )
+    }
 
     Scaffold(
         containerColor = EditorialWhite,
@@ -100,7 +117,15 @@ fun ArticleDetailScreen(
                         )
                     }
                     if (article != null) {
-                        IconButton(onClick = viewModel::toggleBookmark) {
+                        IconButton(
+                            onClick = {
+                                if (state.isAuthenticated) {
+                                    viewModel.toggleBookmark()
+                                } else {
+                                    guestPromptMessage = "Войдите в аккаунт, чтобы сохранять статьи в закладки."
+                                }
+                            }
+                        ) {
                             Icon(
                                 imageVector = if (article.isBookmarked) {
                                     Icons.Outlined.Bookmark
@@ -256,7 +281,13 @@ fun ArticleDetailScreen(
                                     val count = state.reactions[reaction] ?: 0L
                                     val isSelected = state.selectedReaction == reaction
                                     Surface(
-                                        modifier = Modifier.clickable { viewModel.onReactionClick(reaction) },
+                                        modifier = Modifier.clickable {
+                                            if (state.isAuthenticated) {
+                                                viewModel.onReactionClick(reaction)
+                                            } else {
+                                                guestPromptMessage = "Войдите в аккаунт, чтобы оценивать статьи реакциями."
+                                            }
+                                        },
                                         shape = RoundedCornerShape(8.dp),
                                         color = if (isSelected) EditorialSurfaceVariant else EditorialWhite,
                                         border = BorderStroke(
@@ -306,12 +337,46 @@ fun ArticleDetailScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = EditorialSurface,
-                        border = BorderStroke(1.dp, EditorialBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    if (!state.isAuthenticated) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = EditorialSurface,
+                            border = BorderStroke(1.dp, EditorialBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Войдите, чтобы оставлять комментарии",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = EditorialTextSecondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Button(
+                                    onClick = onRequireLogin,
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = EditorialBlack,
+                                        contentColor = EditorialWhite
+                                    )
+                                ) {
+                                    Text("Войти")
+                                }
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = EditorialSurface,
+                            border = BorderStroke(1.dp, EditorialBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             if (state.replyingTo != null) {
                                 Row(
@@ -384,6 +449,7 @@ fun ArticleDetailScreen(
                                 }
                             }
                         }
+                        }
                     }
                 }
             }
@@ -403,7 +469,13 @@ fun ArticleDetailScreen(
                         comment = comment,
                         isArticleAuthor = comment.authorAccountId == article.authorAccountId,
                         canDelete = canDeleteRoot,
-                        onReply = { viewModel.startReply(comment) },
+                        onReply = {
+                            if (state.isAuthenticated) {
+                                viewModel.startReply(comment)
+                            } else {
+                                guestPromptMessage = "Войдите в аккаунт, чтобы отвечать на комментарии."
+                            }
+                        },
                         onDelete = { viewModel.deleteComment(comment) },
                         onToggleReplies = { viewModel.toggleReplies(comment.id) },
                         isRepliesExpanded = isExpanded
@@ -433,7 +505,13 @@ fun ArticleDetailScreen(
                                             currentUserId = state.currentAccountId,
                                             role = state.currentRole
                                         ),
-                                        onReply = { viewModel.startReply(comment) },
+                                        onReply = {
+                            if (state.isAuthenticated) {
+                                viewModel.startReply(comment)
+                            } else {
+                                guestPromptMessage = "Войдите в аккаунт, чтобы отвечать на комментарии."
+                            }
+                        },
                                         onDelete = { viewModel.deleteComment(reply) },
                                         onToggleReplies = null,
                                         isRepliesExpanded = false

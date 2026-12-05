@@ -139,12 +139,15 @@ class ArticleRepositoryImpl @Inject constructor(
     private fun enrichFeedCountsAsync(articleIds: List<Long>) {
         if (articleIds.isEmpty()) return
         enrichmentScope.launch {
+            val isAuthenticated = sessionManager.getCurrentSession() != null
             articleIds.map { id ->
                 async {
-                    runCatching {
-                        val reactions = articleApi.getReactions(id)
-                        val totalReactions = reactions.reactions.values.sum().toInt()
-                        articleDao.updateReactionsCount(id, totalReactions)
+                    if (isAuthenticated) {
+                        runCatching {
+                            val reactions = articleApi.getReactions(id)
+                            val totalReactions = reactions.reactions.values.sum().toInt()
+                            articleDao.updateReactionsCount(id, totalReactions)
+                        }
                     }
                     runCatching {
                         val comments = articleApi.getRootComments(id, page = 0, size = 1)

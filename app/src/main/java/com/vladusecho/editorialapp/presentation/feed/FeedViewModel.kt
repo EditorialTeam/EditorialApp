@@ -30,6 +30,7 @@ data class FeedUiState(
     val canLoadMore: Boolean = true,
     val currentPage: Int = 0,
     val errorMessage: String? = null,
+    val isAuthenticated: Boolean = false,
     val canWriteArticles: Boolean = false
 )
 
@@ -83,6 +84,7 @@ class FeedViewModel @Inject constructor(
             canLoadMore = filter.canLoadMore,
             currentPage = filter.currentPage,
             errorMessage = filter.errorMessage,
+            isAuthenticated = session != null,
             canWriteArticles = session?.role?.canWriteArticles == true
         )
     }.stateIn(

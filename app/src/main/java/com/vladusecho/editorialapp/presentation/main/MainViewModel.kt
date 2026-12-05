@@ -6,10 +6,11 @@ import com.vladusecho.editorialapp.core.datastore.UserSession
 import com.vladusecho.editorialapp.domain.usecase.ObserveSessionUseCase
 import com.vladusecho.editorialapp.domain.usecase.RefreshSessionInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -17,6 +18,7 @@ import javax.inject.Inject
 sealed interface AuthGateState {
     data object Loading : AuthGateState
     data object Unauthenticated : AuthGateState
+    data object Guest : AuthGateState
     data class Authenticated(val session: UserSession) : AuthGateState
 }
 
@@ -26,6 +28,8 @@ class MainViewModel @Inject constructor(
     private val refreshSessionInfoUseCase: RefreshSessionInfoUseCase
 ) : ViewModel() {
 
+    private val isGuestMode = MutableStateFlow(false)
+
     init {
         viewModelScope.launch {
             if (observeSessionUseCase().first() != null) {
@@ -34,14 +38,26 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    val authState: StateFlow<AuthGateState> = observeSessionUseCase()
-        .map { session ->
-            if (session == null) AuthGateState.Unauthenticated
-            else AuthGateState.Authenticated(session)
+    val authState: StateFlow<AuthGateState> = combine(
+        observeSessionUseCase(),
+        isGuestMode
+    ) { session, guest ->
+        when {
+            session != null -> AuthGateState.Authenticated(session)
+            guest -> AuthGateState.Guest
+            else -> AuthGateState.Unauthenticated
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AuthGateState.Loading
-        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = AuthGateState.Loading
+    )
+
+    fun enterGuestMode() {
+        isGuestMode.value = true
+    }
+
+    fun exitGuestMode() {
+        isGuestMode.value = false
+    }
 }

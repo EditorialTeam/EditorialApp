@@ -94,16 +94,18 @@ private fun EditorialAppRoot(
             }
         }
         AuthGateState.Unauthenticated,
+        AuthGateState.Guest,
         is AuthGateState.Authenticated -> {
             val navController = rememberNavController()
             val isAuthenticated = state is AuthGateState.Authenticated
+            val isGuest = state is AuthGateState.Guest
             val role = (state as? AuthGateState.Authenticated)?.session?.role ?: UserRole.USER
 
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
 
-            LaunchedEffect(isAuthenticated) {
-                if (!isAuthenticated &&
+            LaunchedEffect(state) {
+                if (state is AuthGateState.Unauthenticated &&
                     currentRoute != NavRoutes.LOGIN &&
                     currentRoute != NavRoutes.REGISTER &&
                     currentRoute?.startsWith("verify_email") != true &&
@@ -112,6 +114,13 @@ private fun EditorialAppRoot(
                     navController.navigate(NavRoutes.LOGIN) {
                         popUpTo(0) { inclusive = true }
                     }
+                }
+            }
+
+            val requireLoginAction: () -> Unit = {
+                mainViewModel.exitGuestMode()
+                navController.navigate(NavRoutes.LOGIN) {
+                    popUpTo(0) { inclusive = true }
                 }
             }
 
@@ -169,7 +178,7 @@ private fun EditorialAppRoot(
             ) { innerPadding ->
                 NavHost(
                     navController = navController,
-                    startDestination = if (isAuthenticated) NavRoutes.FEED else NavRoutes.LOGIN,
+                    startDestination = if (isAuthenticated || isGuest) NavRoutes.FEED else NavRoutes.LOGIN,
                     modifier = Modifier.padding(innerPadding)
                 ) {
                     composable(NavRoutes.LOGIN) {
@@ -181,7 +190,14 @@ private fun EditorialAppRoot(
                             onNavigateToForgotPassword = { email ->
                                 navController.navigate(NavRoutes.resetPassword(email = email, isChange = false))
                             },
+                            onContinueAsGuest = {
+                                mainViewModel.enterGuestMode()
+                                navController.navigate(NavRoutes.FEED) {
+                                    popUpTo(NavRoutes.LOGIN) { inclusive = true }
+                                }
+                            },
                             onLoginSuccess = {
+                                mainViewModel.exitGuestMode()
                                 navController.navigate(NavRoutes.FEED) {
                                     popUpTo(NavRoutes.LOGIN) { inclusive = true }
                                 }
@@ -250,7 +266,8 @@ private fun EditorialAppRoot(
                         FeedScreen(
                             onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
                             onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) },
-                            onOpenNewDraft = { navController.navigate(NavRoutes.editor()) }
+                            onOpenNewDraft = { navController.navigate(NavRoutes.editor()) },
+                            onRequireLogin = requireLoginAction
                         )
                     }
 
@@ -260,7 +277,8 @@ private fun EditorialAppRoot(
                     ) {
                         ArticleDetailScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) }
+                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) },
+                            onRequireLogin = requireLoginAction
                         )
                     }
 
@@ -270,7 +288,8 @@ private fun EditorialAppRoot(
                     ) {
                         AuthorProfileScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) }
+                            onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
+                            canBookmark = isAuthenticated
                         )
                     }
 

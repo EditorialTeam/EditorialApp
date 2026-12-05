@@ -22,6 +22,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -31,6 +32,7 @@ import javax.inject.Inject
 data class ArticleDetailUiState(
     val article: Article? = null,
     val isLoading: Boolean = true,
+    val isAuthenticated: Boolean = false,
     val reactions: Map<ReactionType, Long> = emptyMap(),
     val selectedReaction: ReactionType? = null,
     val rootComments: List<Comment> = emptyList(),
@@ -49,7 +51,7 @@ data class ArticleDetailUiState(
 class ArticleDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeArticleDetailUseCase: ObserveArticleDetailUseCase,
-    observeSessionUseCase: ObserveSessionUseCase,
+    private val observeSessionUseCase: ObserveSessionUseCase,
     private val fetchArticleDetailUseCase: FetchArticleDetailUseCase,
     private val toggleBookmarkUseCase: ToggleBookmarkUseCase,
     private val getReactionsUseCase: GetReactionsUseCase,
@@ -74,13 +76,12 @@ class ArticleDetailViewModel @Inject constructor(
 
         observeSessionUseCase()
             .onEach { session ->
-                if (session != null) {
-                    _uiState.update {
-                        it.copy(
-                            currentAccountId = session.accountId,
-                            currentRole = session.role
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        isAuthenticated = session != null,
+                        currentAccountId = session?.accountId ?: 0L,
+                        currentRole = session?.role ?: UserRole.USER
+                    )
                 }
             }
             .launchIn(viewModelScope)
@@ -91,6 +92,7 @@ class ArticleDetailViewModel @Inject constructor(
     fun loadAll() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val hasSession = observeSessionUseCase().first() != null
             when (val articleRes = fetchArticleDetailUseCase(articleId)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(article = articleRes.data, isLoading = false) }
@@ -99,7 +101,9 @@ class ArticleDetailViewModel @Inject constructor(
                     _uiState.update { it.copy(isLoading = false, errorMessage = articleRes.message) }
                 }
             }
-            refreshReactions()
+            if (hasSession) {
+                refreshReactions()
+            }
             refreshComments()
         }
     }
