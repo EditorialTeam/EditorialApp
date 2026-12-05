@@ -18,16 +18,16 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class UserRole(val title: String) {
     USER(
-        "Пользователь"
+        "ЧИТАТЕЛЬ"
     ),
     AUTHOR(
-        "Автор"
+        "АВТОР"
     ),
     EDITOR(
-        "Редактор"
+        "РЕДАКТОР"
     ),
     ADMIN(
-        "Администратор"
+        "АДМИНИСТРАТОР"
     );
 
     val canWriteArticles: Boolean

@@ -50,6 +50,7 @@ import com.vladusecho.editorialapp.presentation.moderation.ModerationQueueScreen
 import com.vladusecho.editorialapp.presentation.moderation.ModerationReviewScreen
 import com.vladusecho.editorialapp.presentation.navigation.NavRoutes
 import com.vladusecho.editorialapp.presentation.profile.ProfileScreen
+import com.vladusecho.editorialapp.presentation.profile.ProfileSettingsScreen
 import com.vladusecho.editorialapp.presentation.reader.ArticleDetailScreen
 import com.vladusecho.editorialapp.ui.theme.EditorialAppTheme
 import com.vladusecho.editorialapp.ui.theme.EditorialBlack
@@ -279,13 +280,21 @@ private fun EditorialAppRoot(
 
                     composable(NavRoutes.PROFILE) {
                         ProfileScreen(
+                            onOpenSettings = { navController.navigate(NavRoutes.PROFILE_SETTINGS) },
+                            onOpenAdminRoles = { navController.navigate(NavRoutes.ADMIN_ROLES) },
+                            onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
+                            onEditDraft = { localId -> navController.navigate(NavRoutes.editor(localId)) }
+                        )
+                    }
+
+                    composable(NavRoutes.PROFILE_SETTINGS) {
+                        ProfileSettingsScreen(
+                            onBack = { navController.popBackStack() },
                             onLoggedOut = {
                                 navController.navigate(NavRoutes.LOGIN) {
                                     popUpTo(0) { inclusive = true }
                                 }
-                            },
-                            onOpenModeration = { navController.navigate(NavRoutes.MODERATION_QUEUE) },
-                            onOpenAdminRoles = { navController.navigate(NavRoutes.ADMIN_ROLES) }
+                            }
                         )
                     }
 

@@ -6,24 +6,37 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vladusecho.editorialapp.core.common.AppResult
 import com.vladusecho.editorialapp.core.datastore.UserRole
+import com.vladusecho.editorialapp.domain.model.Article
+import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.usecase.GetMyProfileUseCase
 import com.vladusecho.editorialapp.domain.usecase.LogoutUseCase
+import com.vladusecho.editorialapp.domain.usecase.ObserveFeedUseCase
+import com.vladusecho.editorialapp.domain.usecase.ObserveMyArticlesUseCase
 import com.vladusecho.editorialapp.domain.usecase.ObserveSessionUseCase
 import com.vladusecho.editorialapp.domain.usecase.RefreshMyArticlesUseCase
 import com.vladusecho.editorialapp.domain.usecase.RefreshSessionInfoUseCase
+import com.vladusecho.editorialapp.domain.usecase.ToggleBookmarkUseCase
 import com.vladusecho.editorialapp.domain.usecase.UpdateMyProfileUseCase
 import com.vladusecho.editorialapp.domain.usecase.UploadAvatarUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+
+enum class ProfileContentTab(val label: String) {
+    BOOKMARKS("Закладки"),
+    MY_ARTICLES("Мои статьи")
+}
 
 data class ProfileUiState(
     val username: String = "",
@@ -33,6 +46,10 @@ data class ProfileUiState(
     val avatarObjectKey: String? = null,
     val role: UserRole = UserRole.USER,
     val publicationsCount: Int = 0,
+    val selectedTab: ProfileContentTab = ProfileContentTab.BOOKMARKS,
+    val searchQuery: String = "",
+    val bookmarkedArticles: List<Article> = emptyList(),
+    val myArticles: List<MyArticle> = emptyList(),
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val isUploadingAvatar: Boolean = false,
@@ -41,10 +58,14 @@ data class ProfileUiState(
     val isLoggedOut: Boolean = false
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     observeSessionUseCase: ObserveSessionUseCase,
+    observeFeedUseCase: ObserveFeedUseCase,
+    observeMyArticlesUseCase: ObserveMyArticlesUseCase,
+    private val toggleBookmarkUseCase: ToggleBookmarkUseCase,
     private val getMyProfileUseCase: GetMyProfileUseCase,
     private val updateMyProfileUseCase: UpdateMyProfileUseCase,
     private val uploadAvatarUseCase: UploadAvatarUseCase,
@@ -60,14 +81,42 @@ class ProfileViewModel @Inject constructor(
         observeSessionUseCase()
             .onEach { session ->
                 if (session != null) {
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val nextTab = if (!session.role.canWriteArticles) {
+                            ProfileContentTab.BOOKMARKS
+                        } else {
+                            state.selectedTab
+                        }
+                        state.copy(
                             email = session.email,
                             role = session.role,
-                            username = session.username.ifBlank { it.username },
-                            avatarObjectKey = session.avatarObjectKey ?: it.avatarObjectKey
+                            selectedTab = nextTab,
+                            username = session.username.ifBlank { state.username },
+                            avatarObjectKey = session.avatarObjectKey ?: state.avatarObjectKey
                         )
                     }
+                }
+            }
+            .launchIn(viewModelScope)
+
+        observeFeedUseCase(bookmarksOnly = true)
+            .onEach { bookmarks ->
+                _uiState.update { it.copy(bookmarkedArticles = bookmarks) }
+            }
+            .launchIn(viewModelScope)
+
+        observeSessionUseCase()
+            .flatMapLatest { session ->
+                if (session == null || !session.role.canWriteArticles) flowOf(emptyList())
+                else observeMyArticlesUseCase(session.accountId)
+            }
+            .onEach { myList ->
+                val publishedCount = myList.count { it.status.name == "PUBLISHED" }
+                _uiState.update {
+                    it.copy(
+                        myArticles = myList,
+                        publicationsCount = publishedCount
+                    )
                 }
             }
             .launchIn(viewModelScope)
@@ -97,11 +146,27 @@ class ProfileViewModel @Inject constructor(
                 }
             }
 
-            val articlesRes = refreshMyArticlesUseCase()
-            if (articlesRes is AppResult.Success) {
-                val publishedCount = articlesRes.data.count { it.status.name == "PUBLISHED" }
-                _uiState.update { it.copy(publicationsCount = publishedCount) }
+            if (_uiState.value.role.canWriteArticles) {
+                val articlesRes = refreshMyArticlesUseCase()
+                if (articlesRes is AppResult.Success) {
+                    val publishedCount = articlesRes.data.count { it.status.name == "PUBLISHED" }
+                    _uiState.update { it.copy(publicationsCount = publishedCount) }
+                }
             }
+        }
+    }
+
+    fun selectTab(tab: ProfileContentTab) {
+        _uiState.update { it.copy(selectedTab = tab) }
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun toggleBookmark(articleId: Long) {
+        viewModelScope.launch {
+            toggleBookmarkUseCase(articleId)
         }
     }
 

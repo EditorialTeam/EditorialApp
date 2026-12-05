@@ -1,9 +1,8 @@
 package com.vladusecho.editorialapp.core.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.vladusecho.editorialapp.core.database.entity.ArticleEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -27,10 +26,10 @@ interface ArticleDao {
     @Query("SELECT * FROM articles WHERE id = :id")
     suspend fun getById(id: Long): ArticleEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(articles: List<ArticleEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(article: ArticleEntity)
 
     @Query("UPDATE articles SET cachedReactionsCount = :reactionsCount WHERE id = :articleId")
