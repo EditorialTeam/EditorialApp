@@ -117,6 +117,9 @@ class LoginViewModelTest {
             password: String?
         ): AppResult<UserSession?> = AppResult.Success(null)
 
+        override suspend fun resendVerificationCode(email: String): AppResult<Unit> =
+            AppResult.Success(Unit)
+
         override suspend fun refreshSessionInfo(): AppResult<Unit> = AppResult.Success(Unit)
 
         override suspend fun logout(): AppResult<Unit> = AppResult.Success(Unit)

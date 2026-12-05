@@ -27,6 +27,21 @@ class ErrorParserTest {
     }
 
     @Test
+    fun `parses CODE_EXPIRED and TIMED_OUT errors from backend json`() {
+        val expiredJson = """{"code":"CODE_EXPIRED","message":"This code has expired","errors":null}"""
+        val expiredEx = HttpException(Response.error<Any>(403, expiredJson.toResponseBody("application/json".toMediaType())))
+        val expiredErr = ErrorParser.fromThrowable(expiredEx)
+        assertEquals("CODE_EXPIRED", expiredErr.code)
+        assertTrue(expiredErr.message.contains("истёк"))
+
+        val timeoutJson = """{"code":"TIMED_OUT","message":"Please try again later","errors":null}"""
+        val timeoutEx = HttpException(Response.error<Any>(403, timeoutJson.toResponseBody("application/json".toMediaType())))
+        val timeoutErr = ErrorParser.fromThrowable(timeoutEx)
+        assertEquals("TIMED_OUT", timeoutErr.code)
+        assertTrue(timeoutErr.message.contains("Превышено"))
+    }
+
+    @Test
     fun `parses IOException as network error`() {
         val error = ErrorParser.fromThrowable(IOException("timeout"))
         assertTrue(error.isNetworkError)

@@ -14,6 +14,7 @@ import com.vladusecho.editorialapp.core.network.dto.LoginRequest
 import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
+import com.vladusecho.editorialapp.core.network.dto.ResendRequest
 import com.vladusecho.editorialapp.core.network.dto.VerifyCodeRequest
 import com.vladusecho.editorialapp.domain.repository.AuthRepository
 import kotlinx.coroutines.delay
@@ -117,6 +118,14 @@ class AuthRepositoryImpl @Inject constructor(
             code = "ACCOUNT_STILL_PENDING"
         )
     }
+
+    override suspend fun resendVerificationCode(email: String): AppResult<Unit> =
+        runCatchingAppResult {
+            val response = authApi.resendVerificationCode(ResendRequest(email.trim().lowercase()))
+            if (!response.isSuccessful) {
+                throw HttpException(response)
+            }
+        }
 
     override suspend fun refreshSessionInfo(): AppResult<Unit> = runCatchingAppResult {
         val currentSession = sessionManager.getCurrentSession()

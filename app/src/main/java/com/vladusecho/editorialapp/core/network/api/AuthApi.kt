@@ -8,6 +8,7 @@ import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshResponse
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
+import com.vladusecho.editorialapp.core.network.dto.ResendRequest
 import com.vladusecho.editorialapp.core.network.dto.VerifyCodeRequest
 import retrofit2.Response
 import retrofit2.http.Body
@@ -20,6 +21,9 @@ interface AuthApi {
 
     @POST("api/auth/verify")
     suspend fun verify(@Body request: VerifyCodeRequest): Response<Unit>
+
+    @POST("api/auth/resend")
+    suspend fun resendVerificationCode(@Body request: ResendRequest): Response<Unit>
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse

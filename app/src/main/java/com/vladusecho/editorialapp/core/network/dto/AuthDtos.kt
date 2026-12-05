@@ -17,6 +17,11 @@ data class VerifyCodeRequest(
 )
 
 @Serializable
+data class ResendRequest(
+    val email: String
+)
+
+@Serializable
 data class AccountRegisterResponse(
     val username: String,
     val email: String,

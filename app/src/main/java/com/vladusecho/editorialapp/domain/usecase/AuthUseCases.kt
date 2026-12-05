@@ -40,6 +40,13 @@ class VerifyEmailUseCase @Inject constructor(
     ): AppResult<UserSession?> = authRepository.verifyEmail(email, code, password)
 }
 
+class ResendVerificationCodeUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(email: String): AppResult<Unit> =
+        authRepository.resendVerificationCode(email)
+}
+
 class LogoutUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
