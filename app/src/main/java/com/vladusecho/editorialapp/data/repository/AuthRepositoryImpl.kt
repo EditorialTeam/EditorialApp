@@ -14,7 +14,10 @@ import com.vladusecho.editorialapp.core.network.dto.LoginRequest
 import com.vladusecho.editorialapp.core.network.dto.LogoutRequest
 import com.vladusecho.editorialapp.core.network.dto.RefreshRequest
 import com.vladusecho.editorialapp.core.network.dto.RegisterAccountRequest
+import com.vladusecho.editorialapp.core.network.dto.ResendRequest
+import com.vladusecho.editorialapp.core.network.dto.SendPasswordVerificationCodeRequest
 import com.vladusecho.editorialapp.core.network.dto.VerifyCodeRequest
+import com.vladusecho.editorialapp.core.network.dto.VerifyPasswordRequest
 import com.vladusecho.editorialapp.domain.repository.AuthRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -117,6 +120,49 @@ class AuthRepositoryImpl @Inject constructor(
             code = "ACCOUNT_STILL_PENDING"
         )
     }
+
+    override suspend fun resendVerificationCode(email: String): AppResult<Unit> =
+        runCatchingAppResult {
+            val response = authApi.resendVerificationCode(ResendRequest(email.trim().lowercase()))
+            if (!response.isSuccessful) {
+                throw HttpException(response)
+            }
+        }
+
+    override suspend fun sendPasswordResetCode(email: String): AppResult<Unit> =
+        runCatchingAppResult {
+            val response = authApi.sendForgottenPasswordCode(
+                SendPasswordVerificationCodeRequest(email.trim().lowercase())
+            )
+            if (!response.isSuccessful) {
+                throw HttpException(response)
+            }
+        }
+
+    override suspend fun verifyPasswordReset(
+        email: String,
+        code: String,
+        newPassword: String
+    ): AppResult<Unit> = runCatchingAppResult {
+        val response = authApi.verifyPassword(
+            VerifyPasswordRequest(
+                email = email.trim().lowercase(),
+                emailCode = code.trim(),
+                password = newPassword
+            )
+        )
+        if (!response.isSuccessful) {
+            throw HttpException(response)
+        }
+    }
+
+    override suspend fun resendPasswordResetCode(email: String): AppResult<Unit> =
+        runCatchingAppResult {
+            val response = authApi.resendPasswordVerification(ResendRequest(email.trim().lowercase()))
+            if (!response.isSuccessful) {
+                throw HttpException(response)
+            }
+        }
 
     override suspend fun refreshSessionInfo(): AppResult<Unit> = runCatchingAppResult {
         val currentSession = sessionManager.getCurrentSession()

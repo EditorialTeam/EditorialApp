@@ -20,6 +20,7 @@ interface ModerationRepository {
 }
 
 interface UserRepository {
+    suspend fun getPublicProfile(accountId: Long): AppResult<UserProfile>
     suspend fun getMyProfile(): AppResult<UserProfile>
     suspend fun updateMyProfile(displayName: String?, profileDescription: String?): AppResult<Unit>
     suspend fun uploadAvatar(file: File, mimeType: String): AppResult<String>

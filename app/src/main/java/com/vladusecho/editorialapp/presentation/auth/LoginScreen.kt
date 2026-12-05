@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -34,9 +35,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +47,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vladusecho.editorialapp.core.ui.components.EditorialBrandLogo
 import com.vladusecho.editorialapp.core.ui.components.EditorialPrimaryButton
-import com.vladusecho.editorialapp.core.ui.components.UnsupportedFeatureDialog
 import com.vladusecho.editorialapp.ui.theme.EditorialBlack
 import com.vladusecho.editorialapp.ui.theme.EditorialBorder
 import com.vladusecho.editorialapp.ui.theme.EditorialError
@@ -62,22 +59,15 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToVerify: (email: String, password: String) -> Unit,
+    onNavigateToForgotPassword: (email: String) -> Unit,
+    onContinueAsGuest: () -> Unit,
     onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showForgotPasswordDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) onLoginSuccess()
-    }
-
-    if (showForgotPasswordDialog) {
-        UnsupportedFeatureDialog(
-            title = "Восстановление пароля",
-            message = "Сброс пароля пока не поддерживается на сервере. Обратитесь к администратору редакции для обновления учётных данных.",
-            onDismiss = { showForgotPasswordDialog = false }
-        )
     }
 
     Scaffold(
@@ -153,7 +143,7 @@ fun LoginScreen(
                     color = EditorialBlack
                 )
                 TextButton(
-                    onClick = { showForgotPasswordDialog = true },
+                    onClick = { onNavigateToForgotPassword(state.email.trim()) },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
                 ) {
                     Text(
@@ -288,6 +278,23 @@ fun LoginScreen(
                         color = EditorialBlack
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = onContinueAsGuest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, EditorialBorder)
+            ) {
+                Text(
+                    text = "Читать как гость",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EditorialBlack
+                )
             }
         }
     }

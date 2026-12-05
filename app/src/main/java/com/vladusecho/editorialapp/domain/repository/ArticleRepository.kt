@@ -16,6 +16,7 @@ interface ArticleRepository {
     fun observeMyArticles(accountId: Long): Flow<List<MyArticle>>
 
     suspend fun refreshFeed(page: Int = 0, size: Int = 20): AppResult<PagedData<Article>>
+    suspend fun getArticlesByAuthor(authorAccountId: Long, page: Int = 0, size: Int = 20): AppResult<PagedData<Article>>
     suspend fun fetchArticleDetail(articleId: Long): AppResult<Article>
     suspend fun toggleBookmark(articleId: Long): Boolean
 

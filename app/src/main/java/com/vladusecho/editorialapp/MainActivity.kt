@@ -40,7 +40,9 @@ import com.vladusecho.editorialapp.core.datastore.UserRole
 import com.vladusecho.editorialapp.presentation.admin.AdminRolesScreen
 import com.vladusecho.editorialapp.presentation.auth.LoginScreen
 import com.vladusecho.editorialapp.presentation.auth.RegisterScreen
+import com.vladusecho.editorialapp.presentation.auth.ResetPasswordScreen
 import com.vladusecho.editorialapp.presentation.auth.VerifyEmailScreen
+import com.vladusecho.editorialapp.presentation.author.AuthorProfileScreen
 import com.vladusecho.editorialapp.presentation.drafts.DraftsScreen
 import com.vladusecho.editorialapp.presentation.editor.ArticleEditorScreen
 import com.vladusecho.editorialapp.presentation.feed.FeedScreen
@@ -92,23 +94,33 @@ private fun EditorialAppRoot(
             }
         }
         AuthGateState.Unauthenticated,
+        AuthGateState.Guest,
         is AuthGateState.Authenticated -> {
             val navController = rememberNavController()
             val isAuthenticated = state is AuthGateState.Authenticated
+            val isGuest = state is AuthGateState.Guest
             val role = (state as? AuthGateState.Authenticated)?.session?.role ?: UserRole.USER
 
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
 
-            LaunchedEffect(isAuthenticated) {
-                if (!isAuthenticated &&
+            LaunchedEffect(state) {
+                if (state is AuthGateState.Unauthenticated &&
                     currentRoute != NavRoutes.LOGIN &&
                     currentRoute != NavRoutes.REGISTER &&
-                    currentRoute?.startsWith("verify_email") != true
+                    currentRoute?.startsWith("verify_email") != true &&
+                    currentRoute?.startsWith("reset_password") != true
                 ) {
                     navController.navigate(NavRoutes.LOGIN) {
                         popUpTo(0) { inclusive = true }
                     }
+                }
+            }
+
+            val requireLoginAction: () -> Unit = {
+                mainViewModel.exitGuestMode()
+                navController.navigate(NavRoutes.LOGIN) {
+                    popUpTo(0) { inclusive = true }
                 }
             }
 
@@ -166,7 +178,7 @@ private fun EditorialAppRoot(
             ) { innerPadding ->
                 NavHost(
                     navController = navController,
-                    startDestination = if (isAuthenticated) NavRoutes.FEED else NavRoutes.LOGIN,
+                    startDestination = if (isAuthenticated || isGuest) NavRoutes.FEED else NavRoutes.LOGIN,
                     modifier = Modifier.padding(innerPadding)
                 ) {
                     composable(NavRoutes.LOGIN) {
@@ -175,7 +187,17 @@ private fun EditorialAppRoot(
                             onNavigateToVerify = { email, password ->
                                 navController.navigate(NavRoutes.verifyEmail(email, password))
                             },
+                            onNavigateToForgotPassword = { email ->
+                                navController.navigate(NavRoutes.resetPassword(email = email, isChange = false))
+                            },
+                            onContinueAsGuest = {
+                                mainViewModel.enterGuestMode()
+                                navController.navigate(NavRoutes.FEED) {
+                                    popUpTo(NavRoutes.LOGIN) { inclusive = true }
+                                }
+                            },
                             onLoginSuccess = {
+                                mainViewModel.exitGuestMode()
                                 navController.navigate(NavRoutes.FEED) {
                                     popUpTo(NavRoutes.LOGIN) { inclusive = true }
                                 }
@@ -219,10 +241,33 @@ private fun EditorialAppRoot(
                         )
                     }
 
+                    composable(
+                        route = NavRoutes.RESET_PASSWORD,
+                        arguments = listOf(
+                            navArgument("email") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                            navArgument("isChange") {
+                                type = NavType.BoolType
+                                defaultValue = false
+                            }
+                        )
+                    ) { entry ->
+                        val isChange = entry.arguments?.getBoolean("isChange") ?: false
+                        ResetPasswordScreen(
+                            isChangeMode = isChange,
+                            onBack = { navController.popBackStack() },
+                            onResetSuccess = { navController.popBackStack() }
+                        )
+                    }
+
                     composable(NavRoutes.FEED) {
                         FeedScreen(
                             onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
-                            onOpenNewDraft = { navController.navigate(NavRoutes.editor()) }
+                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) },
+                            onOpenNewDraft = { navController.navigate(NavRoutes.editor()) },
+                            onRequireLogin = requireLoginAction
                         )
                     }
 
@@ -231,7 +276,20 @@ private fun EditorialAppRoot(
                         arguments = listOf(navArgument("articleId") { type = NavType.LongType })
                     ) {
                         ArticleDetailScreen(
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) },
+                            onRequireLogin = requireLoginAction
+                        )
+                    }
+
+                    composable(
+                        route = NavRoutes.AUTHOR_PROFILE,
+                        arguments = listOf(navArgument("accountId") { type = NavType.LongType })
+                    ) {
+                        AuthorProfileScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
+                            canBookmark = isAuthenticated
                         )
                     }
 
@@ -290,6 +348,9 @@ private fun EditorialAppRoot(
                     composable(NavRoutes.PROFILE_SETTINGS) {
                         ProfileSettingsScreen(
                             onBack = { navController.popBackStack() },
+                            onChangePassword = { email ->
+                                navController.navigate(NavRoutes.resetPassword(email = email, isChange = true))
+                            },
                             onLoggedOut = {
                                 navController.navigate(NavRoutes.LOGIN) {
                                     popUpTo(0) { inclusive = true }

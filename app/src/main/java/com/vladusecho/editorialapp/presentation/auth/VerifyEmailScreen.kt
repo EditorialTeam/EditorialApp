@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,8 @@ import com.vladusecho.editorialapp.ui.theme.EditorialBorder
 import com.vladusecho.editorialapp.ui.theme.EditorialError
 import com.vladusecho.editorialapp.ui.theme.EditorialErrorBorder
 import com.vladusecho.editorialapp.ui.theme.EditorialErrorSurface
+import com.vladusecho.editorialapp.ui.theme.EditorialSuccess
+import com.vladusecho.editorialapp.ui.theme.EditorialSuccessSurface
 import com.vladusecho.editorialapp.ui.theme.EditorialTextSecondary
 import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 
@@ -156,6 +159,22 @@ fun VerifyEmailScreen(
                 )
             )
 
+            if (state.infoMessage != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = EditorialSuccessSurface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = state.infoMessage.orEmpty(),
+                        color = EditorialSuccess,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
             if (state.errorMessage != null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Surface(
@@ -194,6 +213,29 @@ fun VerifyEmailScreen(
                     text = "Подтвердить",
                     onClick = viewModel::submit
                 )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                val resendEnabled = !state.isResending && state.resendCooldownSeconds == 0
+                TextButton(
+                    onClick = viewModel::resendCode,
+                    enabled = resendEnabled
+                ) {
+                    val resendText = when {
+                        state.isResending -> "Отправка..."
+                        state.resendCooldownSeconds > 0 -> "Повторная отправка через ${state.resendCooldownSeconds} с"
+                        else -> "Отправить код повторно"
+                    }
+                    Text(
+                        text = resendText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (resendEnabled) EditorialBlack else EditorialTextSecondary
+                    )
+                }
             }
         }
     }

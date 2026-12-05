@@ -106,15 +106,48 @@ class ArticleRepositoryImpl @Inject constructor(
             )
         }
 
+    override suspend fun getArticlesByAuthor(
+        authorAccountId: Long,
+        page: Int,
+        size: Int
+    ): AppResult<PagedData<Article>> = runCatchingAppResult {
+        val response = articleApi.getArticles(
+            status = "PUBLISHED",
+            authorAccountId = authorAccountId,
+            page = page,
+            size = size
+        )
+        val entities = response.content.map { dto ->
+            val existing = articleDao.getById(dto.articleId)
+            dto.toEntity().copy(
+                cachedReactionsCount = existing?.cachedReactionsCount ?: 0,
+                cachedCommentsCount = existing?.cachedCommentsCount ?: 0
+            )
+        }
+        articleDao.upsertAll(entities)
+        PagedData(
+            items = entities.map { entity ->
+                entity.toDomain(isBookmarked = bookmarkDao.isBookmarked(entity.id))
+            },
+            page = response.number,
+            totalPages = response.totalPages,
+            totalElements = response.totalElements,
+            isLast = response.last
+        )
+    }
+
     private fun enrichFeedCountsAsync(articleIds: List<Long>) {
         if (articleIds.isEmpty()) return
         enrichmentScope.launch {
+            val isAuthenticated = sessionManager.getCurrentSession() != null
             articleIds.map { id ->
                 async {
-                    runCatching {
-                        val reactions = articleApi.getReactions(id)
-                        val totalReactions = reactions.reactions.values.sum().toInt()
-                        articleDao.updateReactionsCount(id, totalReactions)
+                    if (isAuthenticated) {
+                        runCatching {
+                            val reactions = articleApi.getReactions(id)
+                            val totalReactions = reactions.reactions.values.sum().toInt()
+                            articleDao.updateReactionsCount(id, totalReactions)
+                        }
                     }
                     runCatching {
                         val comments = articleApi.getRootComments(id, page = 0, size = 1)

@@ -35,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -59,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
 import com.vladusecho.editorialapp.core.network.FileUrlHelper
+import com.vladusecho.editorialapp.core.ui.components.AuthRequiredDialog
 import com.vladusecho.editorialapp.core.ui.components.AuthorAvatar
 import com.vladusecho.editorialapp.core.ui.components.EditorialBrandLogo
 import com.vladusecho.editorialapp.domain.model.Article
@@ -73,10 +75,24 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun FeedScreen(
     onOpenArticle: (Long) -> Unit,
+    onOpenAuthor: (Long) -> Unit,
     onOpenNewDraft: () -> Unit,
+    onRequireLogin: () -> Unit,
     viewModel: FeedViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var guestPromptMessage by remember { mutableStateOf<String?>(null) }
+
+    if (guestPromptMessage != null) {
+        AuthRequiredDialog(
+            message = guestPromptMessage.orEmpty(),
+            onDismiss = { guestPromptMessage = null },
+            onConfirmLogin = {
+                guestPromptMessage = null
+                onRequireLogin()
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -106,6 +122,21 @@ fun FeedScreen(
                             imageVector = Icons.Outlined.EditNote,
                             contentDescription = "Написать статью",
                             tint = EditorialBlack
+                        )
+                    }
+                }
+                if (!state.isAuthenticated) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    OutlinedButton(
+                        onClick = onRequireLogin,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, EditorialBorder),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Войти",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = EditorialBlack
                         )
                     }
                 }
@@ -148,7 +179,13 @@ fun FeedScreen(
                     )
                     FilterChip(
                         selected = state.bookmarksOnly,
-                        onClick = { if (!state.bookmarksOnly) viewModel.toggleBookmarksOnly() },
+                        onClick = {
+                            if (!state.isAuthenticated) {
+                                guestPromptMessage = "Войдите в аккаунт, чтобы пользоваться закладками."
+                            } else if (!state.bookmarksOnly) {
+                                viewModel.toggleBookmarksOnly()
+                            }
+                        },
                         label = { Text("Закладки") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = EditorialBlack,
@@ -216,7 +253,14 @@ fun FeedScreen(
                             FeaturedArticleCard(
                                 article = featured,
                                 onClick = { onOpenArticle(featured.id) },
-                                onToggleBookmark = { viewModel.toggleBookmark(featured.id) }
+                                onAuthorClick = { onOpenAuthor(featured.authorAccountId) },
+                                onToggleBookmark = {
+                                    if (state.isAuthenticated) {
+                                        viewModel.toggleBookmark(featured.id)
+                                    } else {
+                                        guestPromptMessage = "Войдите в аккаунт, чтобы сохранять статьи в закладки."
+                                    }
+                                }
                             )
                         }
                     }
@@ -248,7 +292,14 @@ fun FeedScreen(
                             CompactArticleCard(
                                 article = article,
                                 onClick = { onOpenArticle(article.id) },
-                                onToggleBookmark = { viewModel.toggleBookmark(article.id) }
+                                onAuthorClick = { onOpenAuthor(article.authorAccountId) },
+                                onToggleBookmark = {
+                                    if (state.isAuthenticated) {
+                                        viewModel.toggleBookmark(article.id)
+                                    } else {
+                                        guestPromptMessage = "Войдите в аккаунт, чтобы сохранять статьи в закладки."
+                                    }
+                                }
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                             HorizontalDivider(color = EditorialBorder)
@@ -287,6 +338,7 @@ fun FeedScreen(
 private fun FeaturedArticleCard(
     article: Article,
     onClick: () -> Unit,
+    onAuthorClick: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
     val coverUrl = FileUrlHelper.resolveFileUrl(article.coverObjectKey)
@@ -322,7 +374,13 @@ private fun FeaturedArticleCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onAuthorClick)
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         AuthorAvatar(
                             displayName = authorName,
                             avatarObjectKey = article.authorAvatarKey,
@@ -429,6 +487,7 @@ private fun FeaturedArticleCard(
 private fun CompactArticleCard(
     article: Article,
     onClick: () -> Unit,
+    onAuthorClick: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
     val authorName = article.authorDisplayName?.takeIf { it.isNotBlank() } ?: "Автор #${article.authorAccountId}"
@@ -444,7 +503,13 @@ private fun CompactArticleCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onAuthorClick)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AuthorAvatar(
                     displayName = authorName,
                     avatarObjectKey = article.authorAvatarKey,

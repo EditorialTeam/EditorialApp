@@ -24,6 +24,13 @@ class RefreshFeedUseCase @Inject constructor(
         articleRepository.refreshFeed(page, size)
 }
 
+class GetAuthorArticlesUseCase @Inject constructor(
+    private val articleRepository: ArticleRepository
+) {
+    suspend operator fun invoke(authorAccountId: Long, page: Int = 0, size: Int = 20): AppResult<PagedData<Article>> =
+        articleRepository.getArticlesByAuthor(authorAccountId, page, size)
+}
+
 class ObserveArticleDetailUseCase @Inject constructor(
     private val articleRepository: ArticleRepository
 ) {
