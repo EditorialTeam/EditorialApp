@@ -87,6 +87,11 @@ class UserRepositoryImpl @Inject constructor(
     private val sessionManager: SessionManager
 ) : UserRepository {
 
+    override suspend fun getPublicProfile(accountId: Long): AppResult<UserProfile> =
+        runCatchingAppResult {
+            userApi.getPublicProfile(accountId).toDomain()
+        }
+
     override suspend fun getMyProfile(): AppResult<UserProfile> = runCatchingAppResult {
         val dto = userApi.getMyProfile()
         sessionManager.updateProfileInfo(

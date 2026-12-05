@@ -11,8 +11,12 @@ import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
 
 interface UserApi {
+    @GET("api/users/{accountId}")
+    suspend fun getPublicProfile(@Path("accountId") accountId: Long): UserProfileDto
+
     @GET("api/users/me")
     suspend fun getMyProfile(): UserProfileDto
 

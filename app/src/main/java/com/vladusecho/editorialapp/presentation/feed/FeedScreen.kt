@@ -73,6 +73,7 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun FeedScreen(
     onOpenArticle: (Long) -> Unit,
+    onOpenAuthor: (Long) -> Unit,
     onOpenNewDraft: () -> Unit,
     viewModel: FeedViewModel = hiltViewModel()
 ) {
@@ -216,6 +217,7 @@ fun FeedScreen(
                             FeaturedArticleCard(
                                 article = featured,
                                 onClick = { onOpenArticle(featured.id) },
+                                onAuthorClick = { onOpenAuthor(featured.authorAccountId) },
                                 onToggleBookmark = { viewModel.toggleBookmark(featured.id) }
                             )
                         }
@@ -248,6 +250,7 @@ fun FeedScreen(
                             CompactArticleCard(
                                 article = article,
                                 onClick = { onOpenArticle(article.id) },
+                                onAuthorClick = { onOpenAuthor(article.authorAccountId) },
                                 onToggleBookmark = { viewModel.toggleBookmark(article.id) }
                             )
                             Spacer(modifier = Modifier.height(14.dp))
@@ -287,6 +290,7 @@ fun FeedScreen(
 private fun FeaturedArticleCard(
     article: Article,
     onClick: () -> Unit,
+    onAuthorClick: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
     val coverUrl = FileUrlHelper.resolveFileUrl(article.coverObjectKey)
@@ -322,7 +326,13 @@ private fun FeaturedArticleCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onAuthorClick)
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         AuthorAvatar(
                             displayName = authorName,
                             avatarObjectKey = article.authorAvatarKey,
@@ -429,6 +439,7 @@ private fun FeaturedArticleCard(
 private fun CompactArticleCard(
     article: Article,
     onClick: () -> Unit,
+    onAuthorClick: () -> Unit,
     onToggleBookmark: () -> Unit
 ) {
     val authorName = article.authorDisplayName?.takeIf { it.isNotBlank() } ?: "Автор #${article.authorAccountId}"
@@ -444,7 +455,13 @@ private fun CompactArticleCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onAuthorClick)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AuthorAvatar(
                     displayName = authorName,
                     avatarObjectKey = article.authorAvatarKey,

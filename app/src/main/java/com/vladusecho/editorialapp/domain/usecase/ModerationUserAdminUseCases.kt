@@ -37,6 +37,13 @@ class ModerateArticleUseCase @Inject constructor(
     ): AppResult<Unit> = moderationRepository.moderateArticle(articleId, decision, rejectionReason)
 }
 
+class GetPublicProfileUseCase @Inject constructor(
+    private val userRepository: UserRepository
+) {
+    suspend operator fun invoke(accountId: Long): AppResult<UserProfile> =
+        userRepository.getPublicProfile(accountId)
+}
+
 class GetMyProfileUseCase @Inject constructor(
     private val userRepository: UserRepository
 ) {

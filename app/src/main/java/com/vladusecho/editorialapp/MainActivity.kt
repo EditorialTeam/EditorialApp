@@ -42,6 +42,7 @@ import com.vladusecho.editorialapp.presentation.auth.LoginScreen
 import com.vladusecho.editorialapp.presentation.auth.RegisterScreen
 import com.vladusecho.editorialapp.presentation.auth.ResetPasswordScreen
 import com.vladusecho.editorialapp.presentation.auth.VerifyEmailScreen
+import com.vladusecho.editorialapp.presentation.author.AuthorProfileScreen
 import com.vladusecho.editorialapp.presentation.drafts.DraftsScreen
 import com.vladusecho.editorialapp.presentation.editor.ArticleEditorScreen
 import com.vladusecho.editorialapp.presentation.feed.FeedScreen
@@ -248,6 +249,7 @@ private fun EditorialAppRoot(
                     composable(NavRoutes.FEED) {
                         FeedScreen(
                             onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) },
+                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) },
                             onOpenNewDraft = { navController.navigate(NavRoutes.editor()) }
                         )
                     }
@@ -257,7 +259,18 @@ private fun EditorialAppRoot(
                         arguments = listOf(navArgument("articleId") { type = NavType.LongType })
                     ) {
                         ArticleDetailScreen(
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            onOpenAuthor = { authorId -> navController.navigate(NavRoutes.authorProfile(authorId)) }
+                        )
+                    }
+
+                    composable(
+                        route = NavRoutes.AUTHOR_PROFILE,
+                        arguments = listOf(navArgument("accountId") { type = NavType.LongType })
+                    ) {
+                        AuthorProfileScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenArticle = { id -> navController.navigate(NavRoutes.articleDetail(id)) }
                         )
                     }
 

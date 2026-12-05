@@ -68,6 +68,7 @@ import com.vladusecho.editorialapp.ui.theme.EditorialWhite
 @Composable
 fun ArticleDetailScreen(
     onBack: () -> Unit,
+    onOpenAuthor: (Long) -> Unit,
     viewModel: ArticleDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -176,7 +177,13 @@ fun ArticleDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onOpenAuthor(article.authorAccountId) }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             AuthorAvatar(
                                 displayName = authorName,
                                 avatarObjectKey = article.authorAvatarKey,

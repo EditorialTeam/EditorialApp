@@ -9,6 +9,7 @@ object NavRoutes {
     const val RESET_PASSWORD = "reset_password?email={email}&isChange={isChange}"
     const val FEED = "feed"
     const val ARTICLE_DETAIL = "article/{articleId}"
+    const val AUTHOR_PROFILE = "author/{accountId}"
     const val DRAFTS = "drafts"
     const val EDITOR = "editor?localId={localId}"
     const val MODERATION_QUEUE = "moderation"
@@ -27,6 +28,7 @@ object NavRoutes {
         return "reset_password?email=$encEmail&isChange=$isChange"
     }
     fun articleDetail(articleId: Long) = "article/$articleId"
+    fun authorProfile(accountId: Long) = "author/$accountId"
     fun editor(localId: String? = null) =
         if (localId.isNullOrBlank()) "editor" else "editor?localId=$localId"
     fun moderationReview(articleId: Long) = "moderation/$articleId"
