@@ -1,6 +1,6 @@
 package com.vladusecho.editorialapp.core.network.api
 
-import com.vladusecho.editorialapp.core.network.dto.ArticleEntityDto
+import com.vladusecho.editorialapp.core.network.dto.EditorArticleDto
 import com.vladusecho.editorialapp.core.network.dto.PageResponse
 import com.vladusecho.editorialapp.core.network.dto.RejectReasonRequest
 import retrofit2.http.Body
@@ -13,8 +13,9 @@ interface EditorApi {
     @GET("api/editor/articles")
     suspend fun getPendingArticles(
         @Query("page") page: Int = 0,
-        @Query("size") size: Int = 20
-    ): PageResponse<ArticleEntityDto>
+        @Query("size") size: Int = 20,
+        @Query("sortBy") sortBy: String? = null
+    ): PageResponse<EditorArticleDto>
 
     @POST("api/editor/articles/{id}/moderate")
     suspend fun moderateArticle(

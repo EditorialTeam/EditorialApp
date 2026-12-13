@@ -3,9 +3,13 @@ package com.vladusecho.editorialapp.presentation.moderation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vladusecho.editorialapp.core.common.AppResult
+import com.vladusecho.editorialapp.domain.model.ArticlePrediction
+import com.vladusecho.editorialapp.domain.model.ModerationArticleItem
 import com.vladusecho.editorialapp.domain.model.ModerationDecision
+import com.vladusecho.editorialapp.domain.model.ModerationSortBy
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.usecase.GetArticleForReviewUseCase
+import com.vladusecho.editorialapp.domain.usecase.GetArticlePredictionUseCase
 import com.vladusecho.editorialapp.domain.usecase.GetPendingModerationArticlesUseCase
 import com.vladusecho.editorialapp.domain.usecase.ModerateArticleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,13 +21,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ModerationQueueUiState(
-    val articles: List<MyArticle> = emptyList(),
+    val articles: List<ModerationArticleItem> = emptyList(),
+    val selectedSort: ModerationSortBy = ModerationSortBy.DEFAULT,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
 )
 
 data class ModerationReviewUiState(
     val article: MyArticle? = null,
+    val prediction: ArticlePrediction? = null,
+    val isPredictionLoading: Boolean = false,
+    val predictionError: String? = null,
     val rejectionReason: String = "",
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
@@ -43,10 +51,17 @@ class ModerationQueueViewModel @Inject constructor(
         refresh()
     }
 
+    fun selectSort(sortBy: ModerationSortBy) {
+        if (_uiState.value.selectedSort == sortBy) return
+        _uiState.update { it.copy(selectedSort = sortBy) }
+        refresh()
+    }
+
     fun refresh() {
+        val currentSort = _uiState.value.selectedSort
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = getPendingModerationArticlesUseCase(page = 0, size = 50)) {
+            when (val res = getPendingModerationArticlesUseCase(page = 0, size = 50, sortBy = currentSort)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(articles = res.data.items, isLoading = false) }
                 }
@@ -61,6 +76,7 @@ class ModerationQueueViewModel @Inject constructor(
 @HiltViewModel
 class ModerationReviewViewModel @Inject constructor(
     private val getArticleForReviewUseCase: GetArticleForReviewUseCase,
+    private val getArticlePredictionUseCase: GetArticlePredictionUseCase,
     private val moderateArticleUseCase: ModerateArticleUseCase
 ) : ViewModel() {
 
@@ -76,6 +92,26 @@ class ModerationReviewViewModel @Inject constructor(
                 }
                 is AppResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
+            }
+        }
+        loadPrediction(articleId)
+    }
+
+    fun refreshPrediction() {
+        val id = _uiState.value.article?.remoteId ?: return
+        loadPrediction(id)
+    }
+
+    private fun loadPrediction(articleId: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPredictionLoading = true, predictionError = null) }
+            when (val res = getArticlePredictionUseCase(articleId)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(prediction = res.data, isPredictionLoading = false) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isPredictionLoading = false, predictionError = res.message) }
                 }
             }
         }

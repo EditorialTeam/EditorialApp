@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
 import com.vladusecho.editorialapp.core.network.FileUrlHelper
+import com.vladusecho.editorialapp.core.ui.components.AiPredictionCard
 import com.vladusecho.editorialapp.core.ui.components.StatusBadge
 import com.vladusecho.editorialapp.domain.model.ArticleStatus
 import com.vladusecho.editorialapp.ui.theme.EditorialBlack
@@ -290,6 +291,17 @@ fun ArticleEditorScreen(
                         }
                     }
                 }
+            }
+
+            if (state.remoteId != null) {
+                AiPredictionCard(
+                    prediction = state.prediction,
+                    isLoading = state.isPredictionLoading,
+                    errorMessage = state.predictionError,
+                    onRefresh = viewModel::refreshPrediction,
+                    collapsible = true,
+                    initiallyExpanded = false
+                )
             }
 
             if (state.errorMessage != null) {

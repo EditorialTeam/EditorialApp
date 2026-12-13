@@ -7,8 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vladusecho.editorialapp.core.common.AppResult
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
+import com.vladusecho.editorialapp.domain.model.ArticlePrediction
 import com.vladusecho.editorialapp.domain.model.ArticleStatus
 import com.vladusecho.editorialapp.domain.model.MyArticle
+import com.vladusecho.editorialapp.domain.model.PredictionStatus
+import com.vladusecho.editorialapp.domain.usecase.GetArticlePredictionUseCase
 import com.vladusecho.editorialapp.domain.usecase.GetMyArticleUseCase
 import com.vladusecho.editorialapp.domain.usecase.ObserveSessionUseCase
 import com.vladusecho.editorialapp.domain.usecase.SaveArticleRemoteUseCase
@@ -17,6 +20,8 @@ import com.vladusecho.editorialapp.domain.usecase.SubmitArticleUseCase
 import com.vladusecho.editorialapp.domain.usecase.UploadArticleCoverUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +47,10 @@ data class ArticleEditorUiState(
     val isUploadingCover: Boolean = false,
     val isSubmitted: Boolean = false,
     val statusMessage: String = "Черновик не сохранён",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val prediction: ArticlePrediction? = null,
+    val isPredictionLoading: Boolean = false,
+    val predictionError: String? = null
 )
 
 @HiltViewModel
@@ -54,13 +62,16 @@ class ArticleEditorViewModel @Inject constructor(
     private val saveLocalDraftUseCase: SaveLocalDraftUseCase,
     private val saveArticleRemoteUseCase: SaveArticleRemoteUseCase,
     private val submitArticleUseCase: SubmitArticleUseCase,
-    private val uploadArticleCoverUseCase: UploadArticleCoverUseCase
+    private val uploadArticleCoverUseCase: UploadArticleCoverUseCase,
+    private val getArticlePredictionUseCase: GetArticlePredictionUseCase
 ) : ViewModel() {
 
     private val argLocalId: String? = savedStateHandle["localId"]
 
     private val _uiState = MutableStateFlow(ArticleEditorUiState())
     val uiState: StateFlow<ArticleEditorUiState> = _uiState.asStateFlow()
+
+    private var predictionJob: Job? = null
 
     init {
         if (!argLocalId.isNullOrBlank()) {
@@ -87,6 +98,7 @@ class ArticleEditorViewModel @Inject constructor(
                             }
                         )
                     }
+                    existing.remoteId?.let { loadPrediction(it, pollIfPending = true) }
                 }
             }
         }
@@ -158,6 +170,7 @@ class ArticleEditorViewModel @Inject constructor(
                             statusMessage = "Сохранено"
                         )
                     }
+                    saved.remoteId?.let { loadPrediction(it, pollIfPending = true) }
                 }
                 is AppResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, errorMessage = res.message) }
@@ -237,12 +250,54 @@ class ArticleEditorViewModel @Inject constructor(
                             statusMessage = "Обложка загружена"
                         )
                     }
+                    loadPrediction(remoteId, pollIfPending = true)
                 }
                 is AppResult.Error -> {
                     _uiState.update { it.copy(isUploadingCover = false, errorMessage = uploadRes.message) }
                 }
             }
             tempFile.delete()
+        }
+    }
+
+    fun refreshPrediction() {
+        val remoteId = _uiState.value.remoteId ?: return
+        loadPrediction(remoteId, pollIfPending = true)
+    }
+
+    private fun loadPrediction(articleId: Long, pollIfPending: Boolean) {
+        predictionJob?.cancel()
+        predictionJob = viewModelScope.launch {
+            val maxAttempts = if (pollIfPending) 5 else 1
+            for (attempt in 0 until maxAttempts) {
+                _uiState.update { it.copy(isPredictionLoading = true, predictionError = null) }
+                when (val res = getArticlePredictionUseCase(articleId)) {
+                    is AppResult.Success -> {
+                        val pred = res.data
+                        _uiState.update {
+                            it.copy(
+                                prediction = pred,
+                                isPredictionLoading = false,
+                                predictionError = null
+                            )
+                        }
+                        val needsMorePolling = pred.status == PredictionStatus.PENDING || pred.isStale
+                        if (!needsMorePolling || attempt == maxAttempts - 1) {
+                            break
+                        }
+                        delay(1500L)
+                    }
+                    is AppResult.Error -> {
+                        _uiState.update {
+                            it.copy(
+                                isPredictionLoading = false,
+                                predictionError = res.message
+                            )
+                        }
+                        break
+                    }
+                }
+            }
         }
     }
 

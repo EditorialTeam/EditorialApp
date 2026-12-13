@@ -3,6 +3,7 @@ package com.vladusecho.editorialapp.core.network.api
 import com.vladusecho.editorialapp.core.network.dto.ArticleEntityDto
 import com.vladusecho.editorialapp.core.network.dto.ArticleFeedDto
 import com.vladusecho.editorialapp.core.network.dto.ArticleImageDto
+import com.vladusecho.editorialapp.core.network.dto.ArticlePredictionDto
 import com.vladusecho.editorialapp.core.network.dto.CommentDto
 import com.vladusecho.editorialapp.core.network.dto.CreateArticleRequest
 import com.vladusecho.editorialapp.core.network.dto.CreateReactionRequest
@@ -43,6 +44,9 @@ interface ArticleApi {
 
     @GET("api/articles/{id}")
     suspend fun getArticleById(@Path("id") id: Long): ArticleFeedDto
+
+    @GET("api/articles/{id}/prediction")
+    suspend fun getArticlePrediction(@Path("id") id: Long): ArticlePredictionDto
 
     @POST("api/articles")
     suspend fun createArticle(@Body request: CreateArticleRequest): ArticleEntityDto

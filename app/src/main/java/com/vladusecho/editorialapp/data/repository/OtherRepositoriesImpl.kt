@@ -12,10 +12,12 @@ import com.vladusecho.editorialapp.core.network.dto.EditAccountRequest
 import com.vladusecho.editorialapp.core.network.dto.PatchProfileRequest
 import com.vladusecho.editorialapp.core.network.dto.RejectReasonRequest
 import com.vladusecho.editorialapp.data.mapper.toDomain
-import com.vladusecho.editorialapp.data.mapper.toMyArticleDomain
+import com.vladusecho.editorialapp.data.mapper.toModerationItem
 import com.vladusecho.editorialapp.domain.model.AdminUser
 import com.vladusecho.editorialapp.domain.model.ArticleStatus
+import com.vladusecho.editorialapp.domain.model.ModerationArticleItem
 import com.vladusecho.editorialapp.domain.model.ModerationDecision
+import com.vladusecho.editorialapp.domain.model.ModerationSortBy
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.model.PagedData
 import com.vladusecho.editorialapp.domain.model.UserProfile
@@ -35,11 +37,15 @@ class ModerationRepositoryImpl @Inject constructor(
     private val articleApi: ArticleApi
 ) : ModerationRepository {
 
-    override suspend fun getPendingArticles(page: Int, size: Int): AppResult<PagedData<MyArticle>> =
+    override suspend fun getPendingArticles(
+        page: Int,
+        size: Int,
+        sortBy: ModerationSortBy
+    ): AppResult<PagedData<ModerationArticleItem>> =
         runCatchingAppResult {
-            val resp = editorApi.getPendingArticles(page, size)
+            val resp = editorApi.getPendingArticles(page, size, sortBy.apiValue)
             PagedData(
-                items = resp.content.map { it.toMyArticleDomain() },
+                items = resp.content.map { it.toModerationItem() },
                 page = resp.number,
                 totalPages = resp.totalPages,
                 totalElements = resp.totalElements,

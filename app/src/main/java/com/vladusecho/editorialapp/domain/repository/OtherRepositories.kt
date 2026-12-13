@@ -3,14 +3,20 @@ package com.vladusecho.editorialapp.domain.repository
 import com.vladusecho.editorialapp.core.common.AppResult
 import com.vladusecho.editorialapp.core.datastore.UserRole
 import com.vladusecho.editorialapp.domain.model.AdminUser
+import com.vladusecho.editorialapp.domain.model.ModerationArticleItem
 import com.vladusecho.editorialapp.domain.model.ModerationDecision
+import com.vladusecho.editorialapp.domain.model.ModerationSortBy
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.model.PagedData
 import com.vladusecho.editorialapp.domain.model.UserProfile
 import java.io.File
 
 interface ModerationRepository {
-    suspend fun getPendingArticles(page: Int = 0, size: Int = 20): AppResult<PagedData<MyArticle>>
+    suspend fun getPendingArticles(
+        page: Int = 0,
+        size: Int = 20,
+        sortBy: ModerationSortBy = ModerationSortBy.DEFAULT
+    ): AppResult<PagedData<ModerationArticleItem>>
     suspend fun getArticleForReview(articleId: Long): AppResult<MyArticle>
     suspend fun moderateArticle(
         articleId: Long,

@@ -2,6 +2,7 @@ package com.vladusecho.editorialapp.domain.repository
 
 import com.vladusecho.editorialapp.core.common.AppResult
 import com.vladusecho.editorialapp.domain.model.Article
+import com.vladusecho.editorialapp.domain.model.ArticlePrediction
 import com.vladusecho.editorialapp.domain.model.Comment
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.model.PagedData
@@ -37,5 +38,6 @@ interface ArticleRepository {
     suspend fun submitArticle(localId: String, title: String, content: String): AppResult<MyArticle>
     suspend fun uploadArticleCover(articleId: Long, file: File, mimeType: String): AppResult<String>
     suspend fun uploadArticleImage(articleId: Long, file: File, mimeType: String): AppResult<String>
+    suspend fun getArticlePrediction(articleId: Long): AppResult<ArticlePrediction>
     suspend fun deleteMyArticle(localId: String, remoteId: Long?): AppResult<Unit>
 }

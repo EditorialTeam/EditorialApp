@@ -1,6 +1,7 @@
 package com.vladusecho.editorialapp.domain.usecase
 
 import com.vladusecho.editorialapp.core.common.AppResult
+import com.vladusecho.editorialapp.domain.model.ArticlePrediction
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.repository.ArticleRepository
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +62,13 @@ class UploadArticleImageUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(articleId: Long, file: File, mimeType: String): AppResult<String> =
         articleRepository.uploadArticleImage(articleId, file, mimeType)
+}
+
+class GetArticlePredictionUseCase @Inject constructor(
+    private val articleRepository: ArticleRepository
+) {
+    suspend operator fun invoke(articleId: Long): AppResult<ArticlePrediction> =
+        articleRepository.getArticlePrediction(articleId)
 }
 
 class DeleteMyArticleUseCase @Inject constructor(

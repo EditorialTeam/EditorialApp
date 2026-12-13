@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vladusecho.editorialapp.core.common.ReadingMetrics
 import com.vladusecho.editorialapp.core.network.FileUrlHelper
+import com.vladusecho.editorialapp.core.ui.components.AiPredictionCard
 import com.vladusecho.editorialapp.core.ui.components.AuthorAvatar
 import com.vladusecho.editorialapp.core.ui.components.MarkdownArticleView
 import com.vladusecho.editorialapp.core.ui.components.StatusBadge
@@ -257,6 +258,15 @@ fun ModerationReviewScreen(
                     )
                 }
             }
+
+            AiPredictionCard(
+                prediction = state.prediction,
+                isLoading = state.isPredictionLoading,
+                errorMessage = state.predictionError,
+                onRefresh = viewModel::refreshPrediction,
+                collapsible = true,
+                initiallyExpanded = true
+            )
 
             Text(
                 text = article.title,

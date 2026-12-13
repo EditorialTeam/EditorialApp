@@ -19,6 +19,7 @@ import com.vladusecho.editorialapp.data.mapper.toEntity
 import com.vladusecho.editorialapp.data.mapper.toMyArticleDomain
 import com.vladusecho.editorialapp.data.mapper.toMyArticleEntity
 import com.vladusecho.editorialapp.domain.model.Article
+import com.vladusecho.editorialapp.domain.model.ArticlePrediction
 import com.vladusecho.editorialapp.domain.model.Comment
 import com.vladusecho.editorialapp.domain.model.MyArticle
 import com.vladusecho.editorialapp.domain.model.PagedData
@@ -345,6 +346,11 @@ class ArticleRepositoryImpl @Inject constructor(
         val resp = articleApi.uploadArticleFile(articleId, "ARTICLE_IMAGE", part)
         resp.objectKey
     }
+
+    override suspend fun getArticlePrediction(articleId: Long): AppResult<ArticlePrediction> =
+        runCatchingAppResult {
+            articleApi.getArticlePrediction(articleId).toDomain()
+        }
 
     override suspend fun deleteMyArticle(localId: String, remoteId: Long?): AppResult<Unit> =
         runCatchingAppResult {

@@ -68,3 +68,39 @@ data class ArticleImageDto(
     val id: Long,
     val objectKey: String
 )
+
+@Serializable
+data class ArticlePredictionDto(
+    val articleId: Long,
+    val status: String,
+    val stale: Boolean = false,
+    val approvalProbability: Double? = null,
+    val recommendedApproved: Boolean? = null,
+    val predictedEngagementLevel: String? = null,
+    val predictedEngagementScore: Double? = null,
+    val engagementProbabilities: Map<String, Double> = emptyMap(),
+    val recommendations: List<String> = emptyList(),
+    val modelName: String? = null,
+    val modelVersion: String? = null,
+    val calculatedAt: String? = null
+)
+
+@Serializable
+data class EditorArticleDto(
+    val id: Long,
+    val title: String,
+    val content: String,
+    val authorAccountId: Long,
+    val status: String,
+    val createdAt: String,
+    val updatedAt: String? = null,
+    val coverObjectKey: String? = null,
+    val approvalProbability: Double? = null,
+    val riskScore: Double? = null,
+    val predictedEngagementLevel: String? = null,
+    val predictedEngagementScore: Double? = null,
+    val predictionStatus: String? = null,
+    val stale: Boolean = false,
+    val modelVersion: String? = null,
+    val calculatedAt: String? = null
+)

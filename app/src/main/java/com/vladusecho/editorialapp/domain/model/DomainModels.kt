@@ -111,3 +111,54 @@ data class PagedData<T>(
     val totalElements: Long,
     val isLast: Boolean
 )
+
+enum class PredictionStatus {
+    READY,
+    STALE,
+    PENDING;
+
+    companion object {
+        fun fromString(value: String?): PredictionStatus {
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: PENDING
+        }
+    }
+}
+
+enum class EngagementLevel(val label: String) {
+    LOW("Низкая"),
+    MEDIUM("Средняя"),
+    HIGH("Высокая");
+
+    companion object {
+        fun fromString(value: String?): EngagementLevel? {
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+        }
+    }
+}
+
+enum class ModerationSortBy(val apiValue: String?, val label: String) {
+    DEFAULT(null, "По дате"),
+    RISK("risk", "По риску"),
+    ENGAGEMENT("engagement", "По вовлечённости")
+}
+
+data class ArticlePrediction(
+    val articleId: Long,
+    val status: PredictionStatus,
+    val isStale: Boolean,
+    val approvalProbability: Double?,
+    val riskScore: Double?,
+    val recommendedApproved: Boolean?,
+    val engagementLevel: EngagementLevel?,
+    val engagementScore: Double?,
+    val engagementProbabilities: Map<EngagementLevel, Double> = emptyMap(),
+    val recommendations: List<String> = emptyList(),
+    val modelName: String? = null,
+    val modelVersion: String? = null,
+    val calculatedAt: String? = null
+)
+
+data class ModerationArticleItem(
+    val article: MyArticle,
+    val prediction: ArticlePrediction?
+)
